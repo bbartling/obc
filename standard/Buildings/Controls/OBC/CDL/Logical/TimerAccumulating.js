@@ -10,6 +10,7 @@
  * @returns {boolean} output.passed - True if accumulated time ≥ t.
  */
 const Initial = require("../../../../../Initial");
+const TimeManager = require("../../../../../TimeManager");
 
 function timerAccumulating({ t = 0 } = {}) {
   const isInitial = Initial();

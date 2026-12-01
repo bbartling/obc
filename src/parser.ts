@@ -321,6 +321,24 @@ export function parseJsonToGraph(filePath: string, nodes: Node[]): Graph {
   return graph;
 }
 
+/** modelica-json `.json` sidecars list connections missing from some `.jsonld` validation exports. */
+export function applyRequiredReferences(
+  graph: Graph,
+  mainId: string,
+  connections: Record<string, string[]>
+) {
+  for (const [from, targets] of Object.entries(connections)) {
+    const fromId = `${mainId}.${from}`;
+    for (const to of targets) {
+      const toId = `${mainId}.${to}`;
+      if (!graph.hasNode(fromId) || !graph.hasNode(toId)) {
+        continue;
+      }
+      graph.setEdge(fromId, toId, { label: "connection" });
+    }
+  }
+}
+
 function buildEdge(
   from: ExecutionEdgeBlock,
   to: ExecutionEdgeBlock,

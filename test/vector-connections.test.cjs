@@ -112,10 +112,10 @@ test("array-sized blocks apply vectorElement per instance for array modifiers", 
 });
 
 test("string parameters with Modelica-escaped quotes become valid JS string literals", () => {
-  const js = execFileSync(process.execPath, [
-    path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs"), "-e",
+  const js = execFileSync("npx", [
+    "--yes", "tsx", "-e",
     `import { buildParameterExpression } from "./src/parser"; console.log(buildParameterExpression(${JSON.stringify(
       '"Trim amount \\"triAmo\\" and respond amount \\"resAmo\\" must have opposite signs."')}, []));`,
-  ], { cwd: ROOT, encoding: "utf8" }).trim();
+  ], { cwd: ROOT, encoding: "utf8", shell: false }).trim();
   assert.equal(eval(js), 'Trim amount "triAmo" and respond amount "resAmo" must have opposite signs.');
 });

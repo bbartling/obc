@@ -35,12 +35,12 @@ module.exports = (
     const booPul1 = booPul1Fn({});
     const booPul2 = booPul2Fn({});
     const booPul3 = booPul3Fn({});
-    const not2 = not2Fn({});
-    const not3 = not3Fn({});
-    const truHol = truHolFn({});
-    const truHol1 = truHol1Fn({});
-    const truHol2 = truHol2Fn({});
-    const truHol3 = truHol3Fn({});
+    const not2 = not2Fn({ u: booPul2.y });
+    const not3 = not3Fn({ u: booPul3.y });
+    const truHol = truHolFn({ u: booPul.y });
+    const truHol1 = truHol1Fn({ u: booPul1.y });
+    const truHol2 = truHol2Fn({ u: not2.y });
+    const truHol3 = truHol3Fn({ u: not3.y });
 
     return { booPul: booPul, booPul1: booPul1, booPul2: booPul2, booPul3: booPul3, not2: not2, not3: not3, truHol: truHol, truHol1: truHol1, truHol2: truHol2, truHol3: truHol3 };
   }
