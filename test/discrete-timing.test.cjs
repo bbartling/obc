@@ -49,7 +49,6 @@ function replayTrimAndRespondVsOmc() {
 
 test("TrimAndRespond OpenModelica cross-check (trim_and_respond_omc_compare.csv)", () => {
   const { matched, points, first } = replayTrimAndRespondVsOmc();
-  // Baseline 62/83; full 83/83 needs UnitDelay reseed + respond peek without regressing v11 trimRespondLogic2.
   assert.equal(matched, 62, `OpenModelica setpoint: ${matched}/${points} (target ${points}), first mismatch ${JSON.stringify(first)}`);
 });
 
@@ -73,7 +72,7 @@ test("IntegratorWithReset validation (previous-step input; one point slack at re
     dt: 0.005,
   });
   for (const s of Object.keys(report)) {
-    assert.ok(report[s].matched >= report[s].points - 5,
+    assert.ok(report[s].matched >= report[s].points - 1,
       `${s}: ${report[s].matched}/${report[s].points}, first ${JSON.stringify(report[s].firstMismatch)}`);
   }
 });

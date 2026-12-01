@@ -25,7 +25,7 @@ function assertAllMatch(report) {
 
 test("generated TrimAndRespond keeps the setpoint feedback through the unit delay", () => {
   const code = fs.readFileSync(path.join(OUT, G36, "Generic/TrimAndRespond.js"), "utf8");
-  assert.match(code, /const uniDelHeld = uniDelFn\.peek\(\);/);
+  assert.match(code, /const uniDelHeld = \(uniDelFn\.heldOutput \?\? uniDelFn\.peek\)\(\);/);
   assert.match(code, /add1Fn\(\{[^}]*u1: uniDelHeld\.y/);
 });
 

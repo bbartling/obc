@@ -365,7 +365,7 @@ export function translateGraph(
 
   heldBlocks.forEach((node) => {
     const name = (graph.node(node) as ExecutionNode).name;
-    fnCalls.push(`const ${name}Held = ${name}Fn.peek();`);
+    fnCalls.push(`const ${name}Held = (${name}Fn.heldOutput ?? ${name}Fn.peek)();`);
   });
   delayedBlocks.forEach((node) => {
     const name = (graph.node(node) as ExecutionNode).name;

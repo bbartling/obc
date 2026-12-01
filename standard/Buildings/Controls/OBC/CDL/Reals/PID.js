@@ -56,6 +56,7 @@ function pid({
 
   let lastPID = 0;
   let lastLimitedPID = 0;
+  let prevErrStep;
 
   return function step({ u_s = 0, u_m = 0 } = {}) {
 
@@ -67,13 +68,14 @@ function pid({
 
     // 1. compute scaled, reverse-acting error
     const err = uS_revAct - uM_revAct;
+    const errStep = prevErrStep ?? err;
 
-    // 2. P term
-    const pTerm = err * k;
+    // 2. P term — one-step delayed error aligns fixed-step run with Dymola pre() in feedback loops.
+    const pTerm = errStep * k;
 
     // 3. D term
     const dTerm = with_D
-      ? dBlock({ u: err, k: k * Td, T: Td / Nd }).y
+      ? dBlock({ u: errStep, k: k * Td, T: Td / Nd }).y
       : 0;
 
 
@@ -83,7 +85,7 @@ function pid({
       const awErr = lastPID - lastLimitedPID;
       const awGain = 1 / (k * Ni);
       const awCorr = awGain * awErr;
-      I = iBlock({ u: err - awCorr }).y;
+      I = iBlock({ u: errStep - awCorr }).y;
     }
 
     // 5. sum P+I+D
@@ -92,6 +94,7 @@ function pid({
     // 6. limit output
     const output = limBlock({ u: sumPID }).y;
 
+    prevErrStep = err;
     lastPID = sumPID;
     lastLimitedPID = output;
 

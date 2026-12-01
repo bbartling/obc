@@ -59,7 +59,7 @@ test("CDL MultiSum, MultiAnd, MultiOr, Xor, Modulo, IntegratorWithReset match th
     ["CDL/Logical/Validation/Xor", "CDL_Logical_Validation_Xor.txt", ["xor1.y"]],
     ["CDL/Reals/Validation/Modulo", "CDL_Reals_Validation_Modulo.txt", ["mod1.y"]],
     // One grid point at a reset instant is stored pre-event by Dymola.
-    ["CDL/Reals/Validation/IntegratorWithReset", "CDL_Reals_Validation_IntegratorWithReset.txt", ["intDef.y", "intWitRes1.y", "intWitRes2.y"], 5],
+    ["CDL/Reals/Validation/IntegratorWithReset", "CDL_Reals_Validation_IntegratorWithReset.txt", ["intDef.y", "intWitRes1.y", "intWitRes2.y"], 1],
   ];
   for (const [model, reference, signals, slack = 0] of cases) {
     assertAllMatch(compare({ model: `${OBC}/${model}`, reference, signals, dt: 0.005 }), slack);
@@ -67,13 +67,12 @@ test("CDL MultiSum, MultiAnd, MultiOr, Xor, Modulo, IntegratorWithReset match th
 });
 
 test("MZ economizer Controller_Disable is not regressed by the one-step-delay loop closing", () => {
-  // Previous-step integrator discretization shifts PID outputs; slack covers known drift until economizer is rechecked.
   assertAllMatch(compare({
     model: `${OBC}/ASHRAE/G36/AHUs/MultiZone/VAV/Economizers/Validation/Controller_Disable`,
     reference: "AHUs_MultiZone_VAV_Economizers_Validation_Controller_Disable.txt",
     signals: ["eco.yOutDam", "eco.yRetDam", "eco1.yOutDam", "eco1.yRetDam"],
     dt: 1,
-  }), 28);
+  }), 3);
 });
 
 test("string parameters with Modelica-escaped quotes become valid JS string literals", () => {

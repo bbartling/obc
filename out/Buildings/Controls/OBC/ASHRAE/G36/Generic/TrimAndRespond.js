@@ -133,7 +133,7 @@ module.exports = (
   return (
     { numOfReq, uDevSta, uHol }
   ) => {
-    const uniDelHeld = uniDelFn.peek();
+    const uniDelHeld = (uniDelFn.heldOutput ?? uniDelFn.peek)();
     const iniSetCon = iniSetConFn({});
     const not1 = not1Fn({ u: uDevSta });
     const zer = zerFn({});

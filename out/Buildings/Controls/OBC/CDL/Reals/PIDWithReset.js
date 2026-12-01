@@ -58,6 +58,7 @@ function pidWithReset({
 
   let lastPID = 0;
   let lastLimitedPID = 0;
+  let prevErrStep;
 
   return function step({ u_s = 0, u_m = 0, trigger = false, log } = {}) {
     u_s = u_s ?? 0;
@@ -68,13 +69,14 @@ function pidWithReset({
 
     // 1. compute scaled, reverse-acting error
     const err = uS_revAct - uM_revAct;
+    const errStep = prevErrStep ?? err;
 
     // 2. P term
-    const pTerm = err * k;
+    const pTerm = errStep * k;
 
     // 3. D term
     const dTerm = with_D
-      ? dBlock({ u: err, k: k * Td, T: Td / Nd }).y
+      ? dBlock({ u: errStep, k: k * Td, T: Td / Nd }).y
       : 0;
 
 
@@ -84,7 +86,7 @@ function pidWithReset({
       const awErr = lastPID - lastLimitedPID;
       const awGain = 1 / (k * Ni);
       const awCorr = awGain * awErr;
-      I = iBlock({ u: err - awCorr, y_reset_in: y_reset, trigger }).y;     
+      I = iBlock({ u: errStep - awCorr, y_reset_in: y_reset, trigger }).y;     
     }
 
     // 5. sum P+I+D
@@ -93,6 +95,7 @@ function pidWithReset({
     // 6. limit output
     const output = limBlock({ u: sumPID }).y;
 
+    prevErrStep = err;
     lastPID = sumPID;
     lastLimitedPID = output;
 

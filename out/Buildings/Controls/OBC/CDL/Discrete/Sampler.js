@@ -1,10 +1,10 @@
 /**
  * Sampler block that ideal-samples a continuous signal at a fixed period.
  * It outputs the input value at each sample instant and holds it between samples.
- * 
+ *
  * @param {Object} params - The parameters object.
  * @param {number} params.samplePeriod - Sample period of the component (s).
- * 
+ *
  * @returns {Object} - The output object.
  * @returns {boolean} output.sampleTrigger - True at each sample instant.
  * @returns {boolean} output.firstTrigger - True only at the very first sample instant.
@@ -14,20 +14,26 @@ function sampler({ samplePeriod } = {}) {
   const TimeManager = require("../../../../../TimeManager");
   const Initial = require("../../../../../Initial");
   const isInitial = Initial();
-  const t0 = Math.round(TimeManager.time / samplePeriod) * samplePeriod;
-  let nextSample = t0;
+  const EPS = 1e-9;
+  let nextSample = Math.round(TimeManager.time / samplePeriod) * samplePeriod;
   let y = 0;
+  let first = true;
 
   return ({ u = 0 } = {}) => {
     u = u ?? 0;
     const now = TimeManager.time;
 
-    if (isInitial()) {
+    if (isInitial() || first) {
       y = u;
-      nextSample += samplePeriod;
-    } else if (now >= nextSample) {
-      nextSample += samplePeriod;
+      first = false;
+      if (!isInitial()) {
+        while (nextSample <= now + EPS) nextSample += samplePeriod;
+      } else {
+        nextSample += samplePeriod;
+      }
+    } else if (now >= nextSample - EPS) {
       y = u;
+      while (nextSample <= now + EPS) nextSample += samplePeriod;
     }
 
     return { y };
