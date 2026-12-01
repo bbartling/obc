@@ -50,8 +50,8 @@ const CASES = [
     reference: "CDL_Logical_Validation_TrueHold.txt",
     signals: ["truHol.y", "truHol1.y", "truHol2.y", "truHol3.y"],
     dt: 150,
-    slack: 6,
-    minRatio: 0.94,
+    slack: 5,
+    minRatio: 0.95,
     reason: "truHol1 short-pulse case: one-step event placement vs Dymola grid",
   },
   {
@@ -132,8 +132,8 @@ const CASES = [
     model: `${OBC}/CDL/Logical/Validation/TimerAccumulating`,
     reference: "CDL_Logical_Validation_TimerAccumulating.txt",
     signals: ["thrTim.passed", "noThr.y"],
-    dt: 0.1,
-    minRatio: 0.7,
+    dt: 0.05,
+    minRatio: 0.81,
     reason: "noThr output threshold edge timing",
   },
   {
@@ -141,8 +141,8 @@ const CASES = [
     model: `${OBC}/CDL/Logical/Validation/Timer`,
     reference: "CDL_Logical_Validation_Timer.txt",
     signals: ["thrTim.y"],
-    dt: 0.1,
-    minRatio: 0.6,
+    dt: 0.05,
+    minRatio: 0.79,
     reason: "Timer threshold vs discrete clock step",
   },
   {
@@ -169,8 +169,6 @@ const CASES = [
     reference: "CDL_Reals_Validation_MovingAverage.txt",
     signals: ["movAve1.y"],
     dt: 0.01,
-    minRatio: 0.13,
-    reason: "MovingAverage window / sample alignment (open)",
   },
   {
     name: "PIDWithReset",

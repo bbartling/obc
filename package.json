@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --test test/*.test.cjs",
     "translate": "tsx src/index.ts translate",
-    "regen-out": "tsx src/index.ts translate -i cxf/modelica-buildings -o out --translate-validation"
+    "regen-out": "tsx src/index.ts translate -i cxf/modelica-buildings -o out --translate-validation",
+    "regen-out-safe": "bash scripts/regen-out-preserve.sh"
   },
   "author": "",
   "license": "ISC",
