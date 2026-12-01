@@ -11,9 +11,8 @@ Open, each can be picked up from the repo alone:
    Several copies are stale (MultiSum called with no inputs). Use `translate --translate-validation` to translate
    them from CXF, compare both, and replace or delete the copies.
 2. G36 `AHUs/MultiZone/VAV/SetPoints/Validation/ReturnFanDirectPressure`: dpDisSet 65/101 (upstream main 78 percent).
-   The old-format CXF in `cxf/` has no `conditionalExpression`, so conditional alternatives are chosen without their
-   conditions (translate now warns "Several sources without a condition"). Re-export the model and its
-   subsequences from v11 with modelica-json 3.x into `cxf-mj3/` (as done for SupplyFan) and recheck.
+   v11 CXF with conditions is in `cxf-mj3/` (Buildings `bdc6ba43`, modelica-json `9c7e7d9`; see `cxf-mj3/SOURCE.txt`).
+   Overlay is still skipped; `out/` uses legacy `cxf/` until mj3 subgraph + CDL resolution works for this model.
 3. Missing standard blocks: CDL Logical Proof, VariablePulse; Psychrometrics DewPoint_TDryBulPhi,
    SpecificEnthalpy_TDryBulPhi, WetBulb_TDryBulPhi; Routing BooleanVectorReplicator. TimerAccumulating throws
    "TimeManager is not defined".
@@ -25,4 +24,5 @@ Open, each can be picked up from the repo alone:
    MovingAverage, LimitSlewRate, Timer threshold, TimeTable, SunRiseSet, sampler offsets at 1e-2.
 6. G36 MultiZone/SingleZone ReliefFan (about 28 percent), FreezeProtection, Economizer Enable/Controller, terminal
    unit Dampers/DamperValves (95-99 percent). Several close loops with a one-step delay (translate warns
-   "Loop without a held-output block").
+   "Loop without a held-output block"). v11 mj3 for FreezeProtection and the economizer tree is overlaid from
+   `cxf-mj3/` (same SHAs as above); ReliefFan jsonld is stored there but not overlaid yet.
