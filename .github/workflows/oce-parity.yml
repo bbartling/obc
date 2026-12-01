@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install root deps (translator)
         run: npm ci
         continue-on-error: true
@@ -52,7 +52,7 @@ jobs:
           OCE_ROOT: ${{ github.workspace }}/../open-control-engine
           OCE_TICK: ${{ github.workspace }}/tools/oce-parity/oce-tick/target/release/oce-tick
           PARITY_SKIP_TRANSLATE: ${{ hashFiles('node_modules/@dagrejs/graphlib/package.json') == '' && '1' || '' }}
-        run: node --experimental-strip-types tools/oce-parity/scripts/run_parity.mjs
+        run: node tools/oce-parity/scripts/run_parity.mjs
 
       - name: Upload parity table
         uses: actions/upload-artifact@v4
