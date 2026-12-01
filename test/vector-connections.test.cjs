@@ -66,6 +66,17 @@ test("CDL MultiSum, MultiAnd, MultiOr, Xor, Modulo, IntegratorWithReset match th
   }
 });
 
+test("G36 ReturnFanDirectPressure and ReliefFan validation signals match references", () => {
+  const cases = [
+    ["ASHRAE/G36/AHUs/MultiZone/VAV/SetPoints/Validation/ReturnFanDirectPressure", "Buildings_Controls_OBC_ASHRAE_G36_AHUs_MultiZone_VAV_SetPoints_Validation_ReturnFanDirectPressure.txt", ["retFanPre1.dpDisSet"]],
+    ["ASHRAE/G36/AHUs/MultiZone/VAV/SetPoints/Validation/ReliefFan", "Buildings_Controls_OBC_ASHRAE_G36_AHUs_MultiZone_VAV_SetPoints_Validation_ReliefFan.txt", ["relFanCon.y1RelDam", "relFanCon.yDpBui"]],
+    ["ASHRAE/G36/AHUs/SingleZone/VAV/SetPoints/Validation/ReliefFan", "Buildings_Controls_OBC_ASHRAE_G36_AHUs_SingleZone_VAV_SetPoints_Validation_ReliefFan.txt", ["relFanCon.yDam", "relFanCon.yDpBui"]],
+  ];
+  for (const [model, reference, signals] of cases) {
+    assertAllMatch(compare({ model: `${OBC}/${model}`, reference, signals, dt: 1 }));
+  }
+});
+
 test("MZ economizer Controller_Disable is not regressed by the one-step-delay loop closing", () => {
   assertAllMatch(compare({
     model: `${OBC}/ASHRAE/G36/AHUs/MultiZone/VAV/Economizers/Validation/Controller_Disable`,

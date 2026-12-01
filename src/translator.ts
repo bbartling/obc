@@ -645,12 +645,6 @@ function loadModelicaFiles(force?: boolean) {
   modelicaLoaded = true;
 }
 
-/** G36 models re-exported for fixtures; overlay once translation resolves their mj3 graphs. */
-const MJ3_SKIP_OVERLAY_SUFFIXES = [
-  "/SetPoints/ReturnFanDirectPressure.jsonld",
-  "/SetPoints/ReliefFan.jsonld",
-];
-
 function walkMj3Inputs(root: string, handler: (filePath: string) => void) {
   if (!fs.existsSync(root)) {
     return;
@@ -667,9 +661,6 @@ function walkMj3Inputs(root: string, handler: (filePath: string) => void) {
       posixPath.includes("Buildings/Controls/OBC/CDL") &&
       !posixPath.includes("/Validation/")
     ) {
-      continue;
-    }
-    if (MJ3_SKIP_OVERLAY_SUFFIXES.some((s) => posixPath.endsWith(s))) {
       continue;
     }
     handler(filePath);
