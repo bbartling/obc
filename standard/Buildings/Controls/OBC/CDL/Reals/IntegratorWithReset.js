@@ -12,6 +12,8 @@ const TimeManager = require("../../../../../TimeManager");
 
 function integratorWithReset({ k = 1, y_start = 0 } = {}) {
   let y = y_start ?? 0;
+  let prevU = 0;
+  let armed = false;
 
   // "when trigger then reinit(y, y_reset_in)": a when-clause does not fire at initialization, so a trigger that is
   // already true at the first call is not a rising edge.
@@ -24,10 +26,13 @@ function integratorWithReset({ k = 1, y_start = 0 } = {}) {
     trigger = !!trigger;
     if (prevTrigger !== undefined && trigger && !prevTrigger) {
       y = y_reset_in;
+      armed = false;
     }
     prevTrigger = trigger;
     const dt = Math.max(TimeManager.dt, eps);
-    y += k * u * dt;
+    if (armed) y += k * prevU * dt;
+    armed = true;
+    prevU = u;
     return { y };
   };
 }

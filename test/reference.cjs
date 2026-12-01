@@ -27,7 +27,7 @@ function valueAt(series, t, t0, t1) {
  * before it, is within `tol` (relative, at least absolute) of the reference; events that fall on a grid point may be
  * stored on either side. Grid points after `until` are skipped.
  */
-function compare({ model, reference, signals, dt = 1, tol = 1e-3, until = Infinity }) {
+function compare({ model, reference, signals, dt = 1, tol = 1e-3, until = Infinity, strict = false }) {
   // Fresh module instances so block state and the shared clock start clean.
   for (const k of Object.keys(require.cache)) if (k.startsWith(OUT)) delete require.cache[k];
   const TimeManager = require(path.join(OUT, "TimeManager.js"));
@@ -48,7 +48,7 @@ function compare({ model, reference, signals, dt = 1, tol = 1e-3, until = Infini
       for (const s of signals) {
         const r = valueAt(ref[s], grid[g], t0, t1);
         const ok = Math.abs(now[s] - r) <= tol * Math.max(1, Math.abs(r)) ||
-          (prev && Math.abs(prev[s] - r) <= tol * Math.max(1, Math.abs(r)));
+          (!strict && prev && Math.abs(prev[s] - r) <= tol * Math.max(1, Math.abs(r)));
         report[s].points += 1;
         if (ok) report[s].matched += 1;
         else if (!report[s].firstMismatch) report[s].firstMismatch = { t: grid[g], reference: r, model: now[s] };
