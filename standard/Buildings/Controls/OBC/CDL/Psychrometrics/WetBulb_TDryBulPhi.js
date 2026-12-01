@@ -1,4 +1,4 @@
-function wetBulb_TDryBulPhi({ uniCon = 0.555555555555556 } = {}) {
+function wetBulb_TDryBulPhi({ uniCon = 1 } = {}) {
   return ({ phi = 0, TDryBul = 273.15 } = {}) => {
     const TDryBul_degC = TDryBul - 273.15;
     const rh_per = 100 * phi;

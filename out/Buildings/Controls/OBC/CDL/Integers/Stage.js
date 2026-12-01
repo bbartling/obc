@@ -1,43 +1,44 @@
 const TimeManager = require("../../../../../TimeManager");
+const Initial = require("../../../../../Initial");
 
-/**
- * Stage block that outputs the total number of stages that should be enabled.
- * 
- * @param {Object} input - The input object.
- * @param {number} input.u - Real input for specifying stages (min: 0, max: 1).
- * @param {Object} params - The parameters object.
- * @param {number} params.n - Number of stages that could be enabled (final min=1).
- * @param {number} params.holdDuration - Minimum time that the output needs to be held constant (in seconds, min: 0).
- * @param {number} params.h - Hysteresis for comparing input with threshold (min: 0.001/n, max: 0.5/n).
- * @param {number} params.pre_y_start - Initial value of pre(y).
- * 
- * @returns {Object} - The output object.
- * @returns {number} output.y - Total number of stages that should be enabled (min: 1, max: n).
- */
-
- function stage({ n = 0, holdDuration = 0, h = 0, pre_y_start = false }) {
-  const staThr = Array.from({ length: n }, (_, i) => i / n);
+function stage({ n = 1, holdDuration = 0, h = 0, pre_y_start = 0 } = {}) {
+  const staThr = Array.from({ length: n + 1 }, (_, i) => (i < n ? i / n : 1));
+  const isInitial = Initial();
   let upperThreshold = 0;
   let lowerThreshold = 0;
   let checkUpper = false;
   let checkLower = true;
   let tNext = TimeManager.time + holdDuration;
-  let y = pre_y_start ?? 0;  
+  let y = pre_y_start ?? 0;
+  let prev_u;
 
-  return ({ u = 0 }) => {
+  return ({ u = 0 } = {}) => {
     u = u ?? 0;
-    const currentTime = TimeManager.time;
+    const time = TimeManager.time;
 
-    checkUpper = (!checkUpper && u > upperThreshold + h) || (checkUpper && u >= upperThreshold - h);
-    checkLower = (!checkLower && u > lowerThreshold + h) || (checkLower && u >= lowerThreshold - h);
-
-    if (currentTime >= tNext && (checkUpper || !checkLower)) {
-      tNext = currentTime + holdDuration;
-      y = (u >= staThr[n]) ? n : staThr.findIndex((thr, i) => u < thr && u >= staThr[i - 1]) - 1;
-      upperThreshold = (y === n) ? staThr[n] : staThr[y + 1];
-      lowerThreshold = (y === 0) ? lowerThreshold : staThr[y];
+    if (isInitial()) {
+      prev_u = u;
     }
 
+  checkUpper = (!checkUpper && u > upperThreshold + h) || (checkUpper && u >= upperThreshold - h);
+  checkLower = (!checkLower && u > lowerThreshold + h) || (checkLower && u >= lowerThreshold - h);
+
+    if (time >= tNext && (checkUpper || !checkLower)) {
+      tNext = time + holdDuration;
+      if (u >= staThr[n]) {
+        y = n;
+      } else {
+        let next = 0;
+        for (let i = 2; i <= n; i++) {
+          if (u < staThr[i] && u >= staThr[i - 1]) next += i - 1;
+        }
+        y = next;
+      }
+      upperThreshold = y === n ? staThr[n] : staThr[y + 1];
+      lowerThreshold = y === 0 ? lowerThreshold : staThr[y];
+    }
+
+    prev_u = u;
     return { y };
   };
 }
