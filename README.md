@@ -125,7 +125,7 @@ Each hook supports:
 
 The project uses several key dependencies:
 
-- `@buf/normalframework_nf.bufbuild_es` - Normal Framework protos
+- `@buf/normalframework_nf.bufbuild_es` (optional) - Normal Framework protos; `translate` / `npm test` do not require it. `app` and `registry` need a Buf registry token if you install the optional package.
 - `@dagrejs/graphlib` - Graph manipulation library
 - `chevrotain` - Parser toolkit
 - `mathjs` - Mathematical operations

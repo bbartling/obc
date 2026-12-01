@@ -1,7 +1,6 @@
 import { Command } from "commander";
 import { existsSync, statSync } from "fs";
 import path from "path";
-import { generateApp, generateRegistry } from "./apps";
 import {
   translateDirectory as translateDirectoryGpt,
   translateFile as translateFileGpt,
@@ -47,6 +46,7 @@ program
   .option("--description <description>", "App Description")
   .description("Generate installable app repository")
   .action(async (params) => {
+    const { generateApp } = await import("./apps");
     await generateApp(params);
   });
 
@@ -57,6 +57,7 @@ program
   .option("--name <name>", "Registry name")
   .description("Generate hooks registry repository")
   .action(async (params) => {
+    const { generateRegistry } = await import("./apps");
     await generateRegistry(params);
   });
 
