@@ -1,6 +1,6 @@
 // Translate a directory of adapted CXF through this repo's obc translator.
-// Usage: node --experimental-strip-types translate_adapted.mjs [fixturesDir] [outDir]
-// Run from anywhere; paths default to tools/oce-parity/work/fixtures and tools/oce-parity/out.
+// Usage (from repo root): npx tsx tools/oce-parity/scripts/translate_adapted.mjs [fixturesDir] [outDir]
+// Node --experimental-strip-types cannot resolve ./cst and other extensionless TS imports; use tsx.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { translateDirectory } from "../../../src/translator.ts";
