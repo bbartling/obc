@@ -73,6 +73,7 @@ test("LBNL reference: CDL UnitDelay validation", () => {
     signals: ["unitDelay1.y"],
     dt: 0.001,
     tol: 0.01, // continuous input: pre(u) is approximated by the input one step earlier
+    previousSample: "always",
   }));
 });
 

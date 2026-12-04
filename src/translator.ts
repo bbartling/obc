@@ -40,6 +40,8 @@ export type TranslationOptions = {
   translateValidation?: boolean;
   /** Replace an existing out/ block when the same block id was already translated (cxf-mj3 overlay). */
   replaceExisting?: boolean;
+  /** Explicitly approximate unsupported algebraic loops with a one-call delay; generated output is not equivalent. */
+  approximateLoops?: boolean;
 };
 
 function toPosix(p: string) {
@@ -279,7 +281,8 @@ function jsValue(value: string | any[] | undefined) {
 export function translateGraph(
   id: string,
   graph: graphlib.Graph,
-  validation = false
+  validation = false,
+  approximateLoops = false
 ) {
   console.log(clc.blueBright("[TRANSLATING]"), clc.bold(parseIdentifier(id)));
   const imports = new Set<string>();
@@ -302,8 +305,8 @@ export function translateGraph(
   // Break feedback loops. CDL allows a loop when it passes through a block whose output does not depend on its
   // current input (UnitDelay, Pre). Edges leaving such a block inside a loop are read from the block's held output
   // (`Fn.peek()`) at the start of the step, and the block itself is still called later in the step with its input.
-  // Any loop left without such a block is broken with a one-step delay instead of dropping the connection.
-  // Held and delayed reads keep their edge (and its condition) so they merge with conditional alternatives.
+  // Residual algebraic loops are unsupported. An explicit opt-in below can approximate them with a prior-call value.
+  // Held reads keep their edge (and its condition) so they merge with conditional alternatives.
   const heldInputs = new Map<string, ExecutionEdge[]>();
   const heldBlocks = new Set<string>();
   const delayedInputs = new Map<string, ExecutionEdge[]>();
@@ -321,9 +324,12 @@ export function translateGraph(
   const portOf = (edge: ExecutionEdge) =>
     edge.from.name.slice(edge.from.block.name.length + 1);
 
+  const selfLoopNodes = new Set(graph.edges().filter((edge) => edge.v === edge.w).map((edge) => edge.v));
   graphlib.alg
     .tarjan(graph)
-    .filter((component) => component.length > 1)
+    .filter((component) =>
+      component.length > 1 || selfLoopNodes.has(component[0])
+    )
     .forEach((component) => {
       const members = new Set(component);
       graph.edges().forEach((e) => {
@@ -342,11 +348,23 @@ export function translateGraph(
     });
 
   const loops = findLoops(graph);
+  if (loops.length > 0 && !approximateLoops) {
+    const cycleEdges = loops.map((e) => {
+      const from = (graph.node(e.v) as ExecutionNode | undefined)?.name ?? e.v;
+      const to = (graph.node(e.w) as ExecutionNode | undefined)?.name ?? e.w;
+      return `${from} -> ${to}`;
+    }).join(", ");
+    throw new Error(
+      `Unsupported algebraic loop in ${parseIdentifier(id)} (${cycleEdges}). ` +
+      "Only feedback through CDL UnitDelay or Pre is translated; use approximateLoops explicitly only for exploratory output."
+    );
+  }
+  const usedApproximateLoops = loops.length > 0;
   const edges = graph.edges();
   loops.forEach((e) => {
     console.log(
       clc.yellow("[WARNING]"),
-      clc.bold("Loop without a held-output block, using a one-step delay"),
+      clc.bold("APPROXIMATION: loop without a held-output block, using a one-step delay"),
       `${normalizeBlockId(e.v)} -> ${normalizeBlockId(e.w)}`
     );
     const edgesToRemove = edges.filter(
@@ -455,9 +473,12 @@ export function translateGraph(
     params.map((p) => [p.name, jsValue(p.value)])
   );
 
+  const approximationNotice = usedApproximateLoops
+    ? "// APPROXIMATE LOOP SEMANTICS: residual algebraic loops use a synthetic previous-call value; this output is not Modelica-equivalent.\n"
+    : "";
   const code = `
 // ${id}
-${generateImports(id, imports, importNames).join("\n")}
+${approximationNotice}${generateImports(id, imports, importNames).join("\n")}
 
 module.exports = (
   ${paramsObject}
@@ -504,7 +525,7 @@ const VECTOR_BLOCK_HELPERS = `  const vectorElement = (v, i, n) => (Array.isArra
 export function translateFile(
   input: string,
   output: string,
-  { visualize, rebuildModelica, validation, replaceExisting }: TranslationOptions
+  { visualize, rebuildModelica, validation, replaceExisting, approximateLoops }: TranslationOptions
 ) {
   if (!input.endsWith(".jsonld")) {
     // console.log(clc.yellow("[WARNING]"), "Skipping non jsonld file", input);
@@ -520,11 +541,6 @@ export function translateFile(
   const fullGraph = parseJsonToGraph(filePath, json);
   const blockId = lookupBlockElementId(fullGraph);
   const executionGraph = buildExecutionGraph(fullGraph);
-  const { code, definition } = translateGraph(
-    blockId,
-    executionGraph,
-    validation || toPosix(input).includes("/Validation/")
-  );
 
   const outputName = makeFilePath(blockId);
 
@@ -546,6 +562,23 @@ export function translateFile(
     }
     console.log(clc.cyan("[OVERLAY]"), "Replacing", blockId, "from", input);
   }
+
+  let translated: ReturnType<typeof translateGraph>;
+  try {
+    translated = translateGraph(
+      blockId,
+      executionGraph,
+      validation || toPosix(input).includes("/Validation/"),
+      approximateLoops
+    );
+  } catch (error) {
+    // A failed translation must not leave an older generated artifact looking current.
+    fs.rmSync(outFile, { force: true });
+    fs.rmSync(defFile, { force: true });
+    throw error;
+  }
+  const { code, definition } = translated;
+
   filesRegistry.set(normalizedId, outputName);
 
   console.log(
@@ -694,6 +727,7 @@ export function translateDirectory(
     filesRegistry.set(importPath.replace(/\//g, "."), importPath);
   }
 
+  const translationErrors: string[] = [];
   for (const filePath of walkDirectoryRecursive(input)) {
     if (
       filePath.endsWith("package.json") ||
@@ -714,6 +748,7 @@ export function translateDirectory(
       translateFile(filePath, output, options);
     } catch (e) {
       console.error(clc.red("[ERROR]"), "Error translating file", filePath, e);
+      translationErrors.push(filePath);
     }
   }
 
@@ -723,6 +758,7 @@ export function translateDirectory(
       translateFile(filePath, output, { ...options, replaceExisting: true });
     } catch (e) {
       console.error(clc.red("[ERROR]"), "Error translating cxf-mj3 file", filePath, e);
+      translationErrors.push(filePath);
     }
   });
 
@@ -747,5 +783,11 @@ export function translateDirectory(
         "\n"
       );
     }
+  }
+
+  if (translationErrors.length > 0) {
+    const sample = translationErrors.slice(0, 5).join(", ");
+    const more = translationErrors.length > 5 ? ` and ${translationErrors.length - 5} more` : "";
+    throw new Error(`Translation failed for ${translationErrors.length} file(s): ${sample}${more}`);
   }
 }

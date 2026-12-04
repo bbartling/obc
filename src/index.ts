@@ -72,6 +72,7 @@ program
   .option("--rebuild-modelica", "Rebuild modelica files")
   .option("--validation", "Generate validation files")
   .option("--translate-validation", "Translate CDL validation models instead of copying standard/ ones")
+  .option("--approximate-loops", "Approximate unsupported loops with prior-call values (not Modelica-equivalent)")
   .option("-g, --graph <graph>", "Visualize graph file path")
   .description("Translate modelica files")
   .action(
@@ -83,6 +84,7 @@ program
       rebuildModelica,
       validation,
       translateValidation,
+      approximateLoops,
     }) => {
       output = output ?? process.cwd();
       await translate(input, output, {
@@ -92,12 +94,14 @@ program
             rebuildModelica,
             validation,
             translateValidation,
+            approximateLoops,
           }),
         file: (input, output) =>
           translateFile(input, output, {
             visualize: graph ?? visualize,
             rebuildModelica,
             validation,
+            approximateLoops,
           }),
       });
     }
