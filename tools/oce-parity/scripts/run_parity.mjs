@@ -66,7 +66,7 @@ function adaptAndTranslate(srcJsonld, id) {
   const adapted = path.join(WORK, "fixtures", `${id}.jsonld`);
   fs.mkdirSync(path.dirname(adapted), { recursive: true });
   sh("python3", [path.join(PARITY, "scripts", "adapt_oce_cxf.py"), srcJsonld, adapted]);
-  sh("node", ["--experimental-strip-types", path.join(PARITY, "scripts", "translate_adapted.mjs")]);
+  sh("npx", ["tsx", path.join(PARITY, "scripts", "translate_adapted.mjs")], { cwd: REPO });
   const jsFiles = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -92,7 +92,8 @@ function runObcTick(mode) {
 
 function writeSpec(id, replay) {
   const p = path.join(SPEC_DIR, `${id}.json`);
-  fs.writeFileSync(p, JSON.stringify(replay, null, 2));
+  // oce-tick replay requires both maps; a block with no inputs leaves "inputs" unset in YAML.
+  fs.writeFileSync(p, JSON.stringify({ ...replay, inputs: replay.inputs || {}, outputs: replay.outputs || {} }, null, 2));
   return p;
 }
 

@@ -10,6 +10,8 @@ const constant_b0edecc8 = require("../Sources/Constant");
 module.exports = (
   
 ) => {
+  let gai1Last = {};
+  let pla1Last = {};
   // http://example.org#Buildings.Controls.OBC.CDL.Reals.Validation.PIDScale.resSig
   const resSigFn = constant_b8684894({ k: false });
   // http://example.org#Buildings.Controls.OBC.CDL.Reals.Validation.PIDScale.pulse
@@ -35,12 +37,14 @@ module.exports = (
     const resSig = resSigFn({});
     const pulse = pulseFn({});
     const gai = gaiFn({ u: pulse.y });
-    const pidNoSca = pidNoScaFn({ u_s: gai.y });
+    const pidNoSca = pidNoScaFn({ u_s: gai.y, u_m: gai1Last.y });
     const resVal = resValFn({});
     const pla2 = pla2Fn({ trigger: resSig.y, u: pidNoSca.y, y_reset_in: resVal.y });
     const gai1 = gai1Fn({ u: pla2.y });
-    const pidSca = pidScaFn({ u_s: pulse.y });
+    const pidSca = pidScaFn({ u_s: pulse.y, u_m: pla1Last.y });
     const pla1 = pla1Fn({ trigger: resSig.y, u: pidSca.y, y_reset_in: resVal.y });
+    gai1Last = gai1;
+    pla1Last = pla1;
 
     return { resSig: resSig, pulse: pulse, gai: gai, pidNoSca: pidNoSca, resVal: resVal, pla2: pla2, gai1: gai1, pidSca: pidSca, pla1: pla1 };
   }

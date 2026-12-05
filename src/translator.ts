@@ -8,6 +8,7 @@ import { ParsedExpression, processCst } from "./cst";
 import { inEdges, outEdges, successors } from "./graph";
 import { parseModelica } from "./modelica";
 import {
+  applyRequiredReferences,
   buildExecutionGraph,
   EXECUTION_END_NODE,
   EXECUTION_START_NODE,
@@ -246,6 +247,38 @@ function sortParams(params: ExecutionParameter[]) {
 }
 
 // function to convert modelica constants to js constants
+function parseModelicaNestedArray(raw: string): any[] | null {
+  const s = raw.replace(/^\s*"|"\s*$/g, "").trim();
+  if (!s.startsWith("{") || !s.endsWith("}")) {
+    return null;
+  }
+  const outer = s.slice(1, -1).trim();
+  if (!outer) {
+    return [];
+  }
+  const rows: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const ch = outer[i];
+    if (ch === "{") depth++;
+  else if (ch === "}") depth--;
+  else if (ch === "," && depth === 0) {
+      rows.push(outer.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  rows.push(outer.slice(start).trim());
+  return rows.map((row) => {
+    const inner = row.replace(/^\{/, "").replace(/\}$/, "").trim();
+    if (!inner) return [];
+    return inner.split(",").map((x) => {
+      const n = Number(x.trim());
+      return Number.isFinite(n) ? n : x.trim();
+    });
+  });
+}
+
 function jsValue(value: string | any[] | undefined) {
   if (value == null) {
     return;
@@ -255,10 +288,20 @@ function jsValue(value: string | any[] | undefined) {
     return `[${value.map((v) => jsValue(v)).join(",")}]`;
   }
 
-  // Modelica fill(x, n): an array of n copies of x.
-  const fill = value.replace(/^\s*"|"\s*$/g, "").match(/^\s*fill\((.+),\s*([A-Za-z_]\w*|\d+)\s*\)\s*$/);
-  if (fill) {
-    return `Array.from({ length: ${fill[2]} }, () => ${jsValue(fill[1])})`;
+  const nested = parseModelicaNestedArray(value);
+  if (nested) {
+    return JSON.stringify(nested);
+  }
+
+  // Modelica fill(v, n): n copies of v; fill(v, c, n) is also used in some exports.
+  const stripped = value.replace(/^\s*"|"\s*$/g, "");
+  const fill2 = stripped.match(/^\s*fill\((.+),\s*([A-Za-z_]\w*|\d+)\s*\)\s*$/);
+  if (fill2) {
+    return `Array.from({ length: ${fill2[2]} }, () => ${jsValue(fill2[1])})`;
+  }
+  const fill3 = stripped.match(/^\s*fill\((.+),\s*(.+),\s*(\d+)\s*\)\s*$/);
+  if (fill3) {
+    return `Array.from({ length: ${fill3[3]} }, () => ${jsValue(fill3[1])})`;
   }
 
   const valueKey = value.replace(/"/g, "");
@@ -518,6 +561,16 @@ export function translateFile(
     return;
   }
   const fullGraph = parseJsonToGraph(filePath, json);
+  const jsonSidecar = filePath.replace(/\.jsonld$/, ".json");
+  if (fs.existsSync(jsonSidecar)) {
+    const side = JSON.parse(fs.readFileSync(jsonSidecar, "utf-8")) as {
+      requiredReferences?: { connections?: Record<string, string[]> };
+    };
+    const conns = side.requiredReferences?.connections;
+    if (conns) {
+      applyRequiredReferences(fullGraph, lookupBlockElementId(fullGraph), conns);
+    }
+  }
   const blockId = lookupBlockElementId(fullGraph);
   const executionGraph = buildExecutionGraph(fullGraph);
   const { code, definition } = translateGraph(
@@ -704,11 +757,18 @@ export function translateDirectory(
     try {
       // do not translate CDL files
       const posixPath = toPosix(filePath);
-      if (
-        posixPath.includes("Buildings/Controls/OBC/CDL") &&
-        !posixPath.includes("/Validation/")
-      ) {
-        continue;
+      const isCdl = posixPath.includes("Buildings/Controls/OBC/CDL");
+      const isValidation = posixPath.includes("/Validation/");
+      if (isCdl && !isValidation) {
+        const json = readGraphFile(path.join(process.cwd(), filePath));
+        if (!json) {
+          continue;
+        }
+        const fullGraph = parseJsonToGraph(path.join(process.cwd(), filePath), json);
+        const blockId = normalizeBlockId(lookupBlockElementId(fullGraph));
+        if (filesRegistry.has(blockId)) {
+          continue;
+        }
       }
 
       translateFile(filePath, output, options);

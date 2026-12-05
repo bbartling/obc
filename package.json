@@ -5,7 +5,10 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.cjs"
+    "test": "node --test test/*.test.cjs",
+    "translate": "tsx src/index.ts translate",
+    "regen-out": "tsx src/index.ts translate -i cxf/modelica-buildings -o out --translate-validation",
+    "regen-out-safe": "bash scripts/regen-out-preserve.sh"
   },
   "author": "",
   "license": "ISC",
@@ -15,11 +18,13 @@
     "tsx": "^4.19.2",
     "typescript": "^5.5.3"
   },
-  "dependencies": {
+  "optionalDependencies": {
     "@buf/normalframework_nf.bufbuild_es": "2.2.3-20241217160536-75775899c011.1",
-    "@bufbuild/protobuf": "^2.5.2",
+    "@bufbuild/protobuf": "^2.5.2"
+  },
+  "dependencies": {
     "@dagrejs/graphlib": "^2.2.3",
-    "chevrotain": "^11.0.3",
+    "chevrotain": "10.5.0",
     "cli-color": "^2.0.4",
     "commander": "^12.1.0",
     "graphlib-dot": "^0.6.4",

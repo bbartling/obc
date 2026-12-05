@@ -1,6 +1,7 @@
 // Translate a directory of adapted CXF through this repo's obc translator.
-// Usage: node --experimental-strip-types translate_adapted.mjs [fixturesDir] [outDir]
-// Run from anywhere; paths default to tools/oce-parity/work/fixtures and tools/oce-parity/out.
+// Usage (from repo root): npx tsx tools/oce-parity/scripts/translate_adapted.mjs [fixturesDir] [outDir]
+// Node --experimental-strip-types cannot resolve ./cst and other extensionless TS imports; use tsx.
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { translateDirectory } from "../../../src/translator.ts";
@@ -19,4 +20,8 @@ translateDirectory(path.relative(parityRoot, fixturesDir) || ".", path.relative(
   rebuildModelica: false,
   validation,
 });
+// Generated hooks are CommonJS; tools/oce-parity/package.json says "type": "module",
+// so mark the output folder CommonJS or Node loads every generated .js as ESM.
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "package.json"), JSON.stringify({ type: "commonjs" }) + "\n");
 console.log("translateDirectory done", { validation, fixturesDir, outDir });

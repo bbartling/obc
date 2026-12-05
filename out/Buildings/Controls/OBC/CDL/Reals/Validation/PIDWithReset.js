@@ -11,6 +11,10 @@ const constant_d2aca5e8 = require("../Sources/Constant");
 module.exports = (
   
 ) => {
+  let limPIDParLast = {};
+  let limPIDInpLast = {};
+  let limPIParLast = {};
+  let limPIInpLast = {};
   // http://example.org#Buildings.Controls.OBC.CDL.Reals.Validation.PIDWithReset.modTim
   const modTimFn = civiltime_a94bb59c({});
   // http://example.org#Buildings.Controls.OBC.CDL.Reals.Validation.PIDWithReset.greEquThr
@@ -45,15 +49,19 @@ module.exports = (
     const greEquThr = greEquThrFn({ u: modTim.y });
     const con = conFn({});
     const resVal = resValFn({});
-    const intWitRes1 = intWitRes1Fn({ trigger: con.y, y_reset_in: resVal.y });
+    const intWitRes1 = intWitRes1Fn({ trigger: con.y, y_reset_in: resVal.y, u: limPIDParLast.y });
     const setPoi = setPoiFn({ u: greEquThr.y });
     const limPIDPar = limPIDParFn({ trigger: greEquThr.y, u_m: intWitRes1.y, u_s: setPoi.y });
-    const intWitRes2 = intWitRes2Fn({ trigger: con.y, y_reset_in: resVal.y });
+    const intWitRes2 = intWitRes2Fn({ trigger: con.y, y_reset_in: resVal.y, u: limPIDInpLast.y });
     const limPIDInp = limPIDInpFn({ trigger: greEquThr.y, u_m: intWitRes2.y, u_s: setPoi.y });
-    const intWitRes3 = intWitRes3Fn({ trigger: con.y, y_reset_in: resVal.y });
+    const intWitRes3 = intWitRes3Fn({ trigger: con.y, y_reset_in: resVal.y, u: limPIParLast.y });
     const limPIPar = limPIParFn({ trigger: greEquThr.y, u_m: intWitRes3.y, u_s: setPoi.y });
-    const intWitRes4 = intWitRes4Fn({ trigger: con.y, y_reset_in: resVal.y });
+    const intWitRes4 = intWitRes4Fn({ trigger: con.y, y_reset_in: resVal.y, u: limPIInpLast.y });
     const limPIInp = limPIInpFn({ trigger: greEquThr.y, u_m: intWitRes4.y, u_s: setPoi.y });
+    limPIDParLast = limPIDPar;
+    limPIDInpLast = limPIDInp;
+    limPIParLast = limPIPar;
+    limPIInpLast = limPIInp;
 
     return { modTim: modTim, greEquThr: greEquThr, con: con, resVal: resVal, intWitRes1: intWitRes1, setPoi: setPoi, limPIDPar: limPIDPar, intWitRes2: intWitRes2, limPIDInp: limPIDInp, intWitRes3: intWitRes3, limPIPar: limPIPar, intWitRes4: intWitRes4, limPIInp: limPIInp };
   }

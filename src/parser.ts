@@ -85,7 +85,12 @@ function resolveImport(currentFilePath: string, importPath: string) {
     if (fs.existsSync(path.join(dir, importPath))) {
       return path.join(dir, importPath);
     }
-    dir = path.dirname(dir);
+    // path.dirname('.') === '.' and path.dirname('/') === '/': a relative path
+    // or a file outside cwd never reaches cwd, so stop at the top instead of
+    // spinning forever.
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
 
   const roots = [
@@ -319,6 +324,63 @@ export function parseJsonToGraph(filePath: string, nodes: Node[]): Graph {
   });
 
   return graph;
+}
+
+const CDL_INPUT_PORTS = new Set([
+  "u", "u1", "u2", "u3", "u_s", "u_m", "active", "trigger", "reset", "clr", "set", "enable",
+  "phi", "TDryBul", "time",
+]);
+
+function ensureModelPort(
+  graph: Graph,
+  mainId: string,
+  blockPort: string,
+  role: "source" | "sink"
+) {
+  const portId = `${mainId}.${blockPort}`;
+  if (graph.hasNode(portId)) {
+    return portId;
+  }
+  const dot = blockPort.lastIndexOf(".");
+  if (dot < 0) {
+    return null;
+  }
+  const blockName = blockPort.slice(0, dot);
+  const portName = blockPort.slice(dot + 1);
+  const blockId = `${mainId}.${blockName}`;
+  if (!graph.hasNode(blockId)) {
+    return null;
+  }
+  graph.setNode(portId, { id: portId });
+  const isInput =
+    role === "sink" || CDL_INPUT_PORTS.has(portName) || portName.startsWith("u");
+  if (isInput) {
+    graph.setEdge(portId, blockId, { label: "input" });
+  } else {
+    graph.setEdge(blockId, portId, { label: "output" });
+  }
+  return portId;
+}
+
+/** modelica-json `.json` sidecars list connections missing from some `.jsonld` validation exports. */
+export function applyRequiredReferences(
+  graph: Graph,
+  mainId: string,
+  connections: Record<string, string[]>
+) {
+  for (const [from, targets] of Object.entries(connections)) {
+    const fromId = ensureModelPort(graph, mainId, from, "source");
+    if (!fromId) {
+      continue;
+    }
+    for (const to of targets) {
+      const toId = ensureModelPort(graph, mainId, to, "sink");
+      if (!toId) {
+        continue;
+      }
+      graph.setEdge(fromId, toId, { label: "connection" });
+    }
+  }
 }
 
 function buildEdge(

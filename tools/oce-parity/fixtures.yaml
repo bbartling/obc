@@ -151,6 +151,19 @@ cases:
     golden: goldens/G36/cooling_only_dampers/reference.csv
     adapt: true
     replay:
+      # Port names and types from Dampers.mo, matching the reference.csv columns
+      # (same mapping as the open-control-engine cooling_only_dampers test).
+      inputs:
+        active_minimum_airflow: { port: VActMin_flow, type: real }
+        supply_air_temperature: { port: TSup, type: real }
+        zone_temperature: { port: TZon, type: real }
+        cooling_loop: { port: uCoo, type: real }
+        active_cooling_maximum_airflow: { port: VActCooMax_flow, type: real }
+        zone_state: { port: uZonSta, type: integer }
+        airflow_override_index: { port: oveFloSet, type: integer }
+        supply_fan_status: { port: u1Fan, type: boolean }
+        discharge_airflow: { port: VDis_flow, type: real }
+        damper_override_index: { port: oveDamPos, type: integer }
       outputs:
         damper_command: { port: yDam, type: real }
     gap:
@@ -163,6 +176,11 @@ cases:
     golden: goldens/G36/multizone_vav_supply_fan/reference.csv
     adapt: true
     replay:
+      # Port names and types from SupplyFan.mo, matching the reference.csv columns.
+      inputs:
+        operating_mode: { port: uOpeMod, type: integer }
+        duct_static_pressure: { port: dpDuc, type: real }
+        zone_pressure_reset_requests: { port: uZonPreResReq, type: integer }
       outputs:
         supply_fan_speed: { port: ySupFan, type: real }
     gap:
