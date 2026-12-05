@@ -14,7 +14,7 @@ const REF = path.join(__dirname, "reference");
 function readRef(name) {
   const o = {};
   for (const l of fs.readFileSync(path.join(REF, name), "utf8").split("\n")) {
-    const m = l.match(/^([A-Za-z][\w.]*)=\[(.*)\]$/);
+    const m = l.match(/^([A-Za-z][\w.]*)=\[(.*)\]\s*$/);
     if (m) o[m[1]] = m[2].split(",").map(Number);
   }
   return o;
